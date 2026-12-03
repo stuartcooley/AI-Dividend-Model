@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Dividend Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab bench tool, plain and exact; the finding first, assumptions in reach.
+   IDEA: a lab poster with a live result — move a lever, the typical person's 2050 moves.
+   PICTURE: three small multiples sharing one time axis: prosperity index, median wealth, income spread.
+   COLOUR and TYPE: oxford blue band, white panels, magenta for the scenario result; Red Hat Display + Text.
+   LAYOUT: blue band with finding + four figures; controls left, charts right; stacks below 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#ffffff,#0f1b3d);--ink:light-dark(#121a2c,#e8ecf6);
+--muted:light-dark(#5b6478,#9aa5c0);--line:light-dark(#e3e7f0,#22305a);--band:light-dark(#0b1f4b,#0b1f4b);
+--res:light-dark(#d1104f,#ff4f8b);--base:light-dark(#8a90a0,#8892ad);--fill:light-dark(rgba(209,16,79,.13),rgba(255,79,139,.18));
+--track:light-dark(#d6dbe7,#2a3866)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+header.band{background:var(--band);color:#fff}
+header h1{font-size:clamp(26px,4vw,40px);line-height:1.08;text-wrap:balance;max-width:24ch}
+header p{color:#c9d3ec;max-width:70ch;margin:12px 0 0}
+.figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:22px;max-width:1240px}
+.fig4{background:rgba(255,255,255,.07);border-radius:10px;padding:14px 16px}
+.fig4 .v{font:700 clamp(24px,3vw,34px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap}
+.fig4 .v.hot{color:#ff6b9d}
+.fig4 .l{font-size:13px;color:#c9d3ec}
+.fig4 .d{font-size:13px;color:#fff;opacity:.85;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;max-width:1240px;margin:0 auto;padding:20px max(3vw,16px) 40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+button{font:600 14px "Red Hat Text",sans-serif;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--res);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend{font:700 15px "Red Hat Display",sans-serif;margin-bottom:6px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}
+.ctl label{font-size:14px;font-weight:500}
+.ctl output{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl small{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.35}
+input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--res);margin:0}
+.charts{display:grid;gap:16px}
+.chart h3{font-size:16px}.chart .sub{color:var(--muted);font-size:13px;margin:2px 0 6px}
+.fig{position:relative;height:230px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin-top:4px}
+.key i{display:inline-block;width:22px;height:0;border-top:3px solid var(--res);vertical-align:middle;margin-right:6px}
+.key i.b{border-top:2px dashed var(--base)}.key i.f{height:10px;border:0;background:var(--fill)}
+.meter{height:12px;border-radius:6px;background:var(--track);overflow:hidden;margin:8px 0 4px}
+.meter b{display:block;height:100%;background:var(--res);width:0}
+.notes{font-size:14px;color:var(--muted)}.notes p{margin:6px 0}
+.note-s{font-size:13px;color:var(--muted)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:no-preference){.meter b{transition:width .25s}}
+table.pt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}table.pt th,table.pt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}table.pt th:first-child,table.pt td:first-child{text-align:left}table.pt td.up{color:var(--res);font-weight:600}.seg{display:flex;gap:8px;margin:0 0 14px}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Does the typical person need a Citizen AI Fund? Test it under every growth scenario.</h1>
+  <p id="finding">Loading the model…</p>
+  <div class="figs">
+    <div class="fig4"><div class="l">Median income per person, 2050</div><div class="v hot" id="k1">–</div><div class="d" id="k1d"></div></div>
+    <div class="fig4"><div class="l">Bottom 10% income, 2050</div><div class="v" id="k5">–</div><div class="d" id="k5d"></div></div>
+    <div class="fig4"><div class="l">Median wealth per person, 2050</div><div class="v" id="k2">–</div><div class="d" id="k2d"></div></div>
+    <div class="fig4"><div class="l">Broad Prosperity Index, 2050</div><div class="v" id="k3">–</div><div class="d" id="k3d"></div></div>
+    <div class="fig4"><div class="l">Citizen dividend, 2050</div><div class="v" id="k4">–</div><div class="d" id="k4d"></div></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="Assumptions and levers">
+    <h2 style="font-size:20px">Growth scenario</h2>
+    <div class="presets" id="presets"></div>
+    <h2 style="font-size:20px">Policies</h2>
+    <div class="seg" id="pol"><button type="button" data-v="on" aria-pressed="true">Fund + pay-ratio tax</button><button type="button" data-v="off" aria-pressed="false">None</button></div>
+    <form id="f" onsubmit="return false"></form>
+    <button type="button" id="reset">Reset all to calibrated defaults</button>
+  </section>
+
+  <section class="charts">
+    <div class="panel">
+      <h3 style="font-size:16px">Policy test: 2050, every growth scenario</h3>
+      <div class="sub note-s" style="margin:2px 0 8px">Same calibration and fund rules as your sliders; only the growth settings change. "Gain" is policies on minus off.</div>
+      <div class="scroll"><table class="pt" id="ptab"></table></div>
+    </div>
+    <div class="panel chart">
+      <h3>A. Broad Prosperity Index (2025 = 100)</h3>
+      <div class="sub">The typical person's income and wealth combined: √(median income growth × median wealth growth).</div>
+      <div class="fig"><svg id="cA" role="img" aria-label="Broad Prosperity Index over time"></svg></div>
+    </div>
+    <div class="panel chart">
+      <h3>B. Median wealth per person, including an equal share of the citizen fund</h3>
+      <div class="sub">Thousands of 2025 dollars. Saved dividends and each person's equal share of the fund count as wealth.</div>
+      <div class="fig"><svg id="cB" role="img" aria-label="Median wealth per person over time"></svg></div>
+    </div>
+    <div class="panel chart">
+      <h3>C. Income per person after the dividend (log scale)</h3>
+      <div class="sub">Band covers 95% of people (±2 standard deviations); line is the median.</div>
+      <div class="fig"><svg id="cC" role="img" aria-label="Income spread over time"></svg></div>
+    </div>
+    <div class="key"><span><i></i>This scenario</span><span><i class="b"></i>Status quo, no policy</span><span><i class="f"></i>95% of people (panel C)</span></div>
+
+    <div class="panel notes">
+      <h3 style="font-size:16px;color:var(--ink)">How the model works, and where each default comes from</h3>
+      <p><b>Start points (2025):</b> income $76,384 per person (BEA); household net worth $182.3T, about $533K per person (Federal Reserve Z.1, Q4 2025); labor share 53.7%; poverty line $15,960 (HHS 2026).</p>
+      <p><b>Growth scenarios:</b> Mainstream follows Acemoglu (≤0.66% productivity over 10 years) and the Penn Wharton Budget Model; Optimistic uses Goldman Sachs's 1.5% a year; Transformative is an illustrative fast-AI case. Labor-share paths follow the Yale Budget Lab's 2030 scenarios.</p>
+      <p><b>Inequality, fitted to data:</b> today's spreads come from the World Inequality Database (US income mean vs median; top 10% hold 72% of wealth). Each point of labor share lost adds 0.036 to the income spread, from a regression on US data 1980–2019 (rich-country panel: 0.004). Wealth: 0.020 per point (weak).</p>
+      <p><b>Citizen AI Fund (Alaska model):</b> the fund receives a share of new capital income plus revenue from a company pay-ratio tax sized like the Tax Excessive CEO Pay Act (~$150B over 10 years). It pays out 5% of its value each year, Alaska's legal rule, equally to every person. The windfall pass-through pays a share of any income that shifts from workers to capital in the same year, so it costs nothing unless that shift happens.</p>
+      <p><b>Work response:</b> midpoint of Alaska's dividend (no employment effect) and the OpenResearch cash study (1.3–1.4 fewer hours a week for $1,000 a month).</p>
+      <p>Everything after 2025 is an assumption you can change, not a forecast.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const Y0=76384,POP=341.8e6,W0=182.27e12/POP,L0=53.7,POV=15960,PR0=150e9/10/POP,YRS=[];for(let y=2025;y<=2055;y++)YRS.push(y);
+const CTL=[
+ ["Growth and adoption",[
+  ["g0","Status-quo growth",0.5,2.5,0.1,1.3,v=>v.toFixed(1)+"%/yr","Real growth in income per person without AI."],
+  ["boost","AI growth boost",0,4,0.05,0.1,v=>"+"+v.toFixed(2)+" pts","Mainstream 0.1 (Acemoglu, Penn Wharton) · Optimistic 1.5 (Goldman) · Transformative 2.5."],
+  ["mid","Adoption midpoint",2027,2045,1,2032,v=>String(v),"Penn Wharton: AI's peak boost is around 2032."],
+  ["L50","Labor share in 2050",35,60,0.1,55,v=>v.toFixed(1)+"%","Today 53.7%. Yale Budget Lab 2030 paths: 55.0 / 53.8 / 51.3."]]],
+ ["Inequality (fitted to data)",[
+  ["S0","Income spread today",0.8,1.3,0.01,1.05,v=>v.toFixed(2),"WID US 2021: median income is 57% of the mean."],
+  ["kS","Income spread per point lost",0,0.07,0.002,0.036,v=>"+"+v.toFixed(3),"US 1980–2019 regression 0.036 (SE 0.018); rich-country panel 0.004."],
+  ["SW0","Wealth spread today",1.5,2.2,0.01,1.87,v=>v.toFixed(2),"WID US: top 10% hold 72% of net wealth."],
+  ["kW","Wealth spread per point lost",0,0.06,0.002,0.02,v=>"+"+v.toFixed(3),"5-country panel 0.020 (not significant)."],
+  ["kR","Wealth build-up per point lost",0,5,0.1,1.6,v=>"+"+v.toFixed(1)+"%","Piketty data, 5 countries: +1.6% (weak)."]]],
+ ["Citizen AI Fund (Alaska model)",[
+  ["c","Fund share of new capital income",0,60,5,25,v=>v+"%","Alaska's constitution sends at least 25% of mineral royalties to its fund."],
+  ["w","Windfall pass-through",0,100,5,50,v=>v+"% of the shift","Paid the same year, only if labor share falls."],
+  ["pr","Company pay-ratio tax",0,5,0.5,1,v=>v+"× the CEO Pay Act","~$150B over 10 years at 1×; revenue goes to the fund."],
+  ["seed","Seed endowment",0,10,0.5,0,v=>"$"+v+"T","Optional one-time stake, e.g. shares in the largest AI firms."],
+  ["pomv","Payout rate",3,6,0.25,5,v=>v.toFixed(2)+"% of fund","Alaska law: 5% of average market value."],
+  ["r","Fund real return",2,8,0.5,5,v=>v.toFixed(1)+"%","Assumption: equal to the payout keeps the fund's real value."],
+  ["hrs","Work response",0,2,0.05,0.65,v=>v.toFixed(2)+" hrs/wk per $1k/mo","Alaska 0 · OpenResearch 1.3–1.4; default is the midpoint."],
+  ["sav","Share of dividend saved",0,60,5,20,v=>v+"%","Assumption."],
+  ["start","Policy start year",2027,2035,1,2028,v=>String(v),"Phased in over 12 years."]]],
+ ["Longer-run options (off by default)",[
+  ["fl","Personal income floor",0,1.5,0.1,0,v=>v?Math.round(v*100)+"% of poverty line":"Off","Society-wide floor; no US precedent at scale."],
+  ["ratio","Personal income ceiling",10,300,5,50,v=>v+"× poverty line = $"+Math.round(v*POV/1000)+"K","Where the top personal rate starts."],
+  ["tau","Top personal rate above it",0,90,5,0,v=>v+"%","The company pay-ratio tax is the near-term version."]]]
+];
+const GROW={"Status quo":{boost:0,mid:2032,L50:53.7},"Mainstream":{boost:0.1,mid:2032,L50:55},"Optimistic":{boost:1.5,mid:2032,L50:53.8},"Transformative":{boost:2.5,mid:2030,L50:41.7}};
+const POLON={c:25,w:50,pr:1},POLOFF={c:0,w:0,pr:0};
+const f=document.getElementById("f"),P={},FMT={},DEF={};
+f.innerHTML=CTL.map(([g,items])=>`<fieldset><legend>${g}</legend>`+items.map(([id,lab,mn,mx,st,dv,fmt,help])=>
+ `<div class="ctl"><label for="${id}">${lab}</label><output id="o_${id}" for="${id}"></output><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${dv}"><small>${help}</small></div>`).join("")+`</fieldset>`).join("");
+CTL.forEach(([,it])=>it.forEach(c=>{FMT[c[0]]=c[6];DEF[c[0]]=c[5]}));
+const pr=document.getElementById("presets"),pol=document.getElementById("pol");
+pr.innerHTML=Object.keys(GROW).map(k=>`<button type="button" data-p="${k}" aria-pressed="${k==="Mainstream"}">${k}</button>`).join("");
+function read(){for(const k in FMT){P[k]=+document.getElementById(k).value;document.getElementById("o_"+k).textContent=FMT[k](P[k])}}
+function setVals(o){for(const k in o)document.getElementById(k).value=o[k]}
+function mark(el,attr,v){el.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[attr]===v))}
+pr.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setVals(GROW[b.dataset.p]);mark(pr,"p",b.dataset.p);go()});
+pol.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setVals(b.dataset.v==="on"?POLON:POLOFF);mark(pol,"v",b.dataset.v);go()});
+f.addEventListener("input",()=>{mark(pr,"p","");mark(pol,"v","");go()});
+document.getElementById("reset").addEventListener("click",()=>{setVals(DEF);mark(pr,"p","Mainstream");mark(pol,"v","on");go()});
+try{const s=JSON.parse(localStorage.getItem("aiDivX2")||"null");if(s){setVals(s);mark(pr,"p","");mark(pol,"v","")}}catch(e){}
+
+const Z=[],WZ=[];for(let i=0;i<=240;i++){const z=-6+i*0.05;Z.push(z);WZ.push(Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)*0.05)}
+const logi=t=>1/(1+Math.exp(-t/2.5));
+function run(p){
+  const a0=logi(2025-p.mid),a50=(logi(2050-p.mid)-a0)/(1-a0);
+  const R0=W0/Y0,K0=(1-L0/100)*Y0;
+  let Yp=Y0,F=0,S=0,out=[];
+  for(const t of YRS){
+    const a=(logi(t-p.mid)-a0)/(1-a0);
+    const ramp=Math.min(1,Math.max(0,(t-p.start)/12)),on=t>=p.start?1:0;
+    if(t>2025)Yp*=Math.exp(p.g0/100+p.boost/100*a);
+    const L=L0+(p.L50-L0)*a/a50,gap=L0-L,K=(1-L/100)*Yp;
+    if(t===p.start)F+=p.seed*1e12/POP;
+    const Df=p.pomv/100*F, D=Df+(p.w/100)*ramp*Math.max(0,Yp*gap/100);
+    const contrib=ramp*(p.c/100)*Math.max(0,K-K0)+on*p.pr*PR0*K/K0;
+    F=F*(1+p.r/100)-Df+contrib;
+    const Y=Yp*(1-(L/100)*(p.hrs/37.5)*(D/12000));
+    const s=Math.max(0.3,p.S0+p.kS*gap),k=1-D/Y,med=Y*Math.exp(-s*s/2);
+    const q1=z=>med*Math.exp(z*s)*k+D;
+    const Fl=p.fl*POV,C=p.ratio*POV,tau=p.tau/100;
+    let cost=0,rev=0;
+    if(Fl>0||tau>0)for(let i=0;i<Z.length;i++){const q=q1(Z[i]);if(q<Fl)cost+=(Fl-q)*WZ[i];if(q>C)rev+=tau*(q-C)*WZ[i]}
+    const adj=ramp*(rev-cost);
+    const T=q=>{let r=q;if(r<Fl)r=Fl;if(r>C)r=C+(1-tau)*(r-C);return q+ramp*(r-q)+adj};
+    const R=R0*(1+p.kR/100*gap),sw=p.SW0+p.kW*gap;
+    S=S*1.03+(p.sav/100)*D;
+    const priv=Math.max(Y*R-F,0);
+    out.push({t,Y,D,F,lo:T(q1(-1.96)),p10:T(q1(-1.2816)),md:T(q1(0)),hi:T(q1(1.96)),medW:priv*Math.exp(-sw*sw/2)+S+F});
+  }
+  const b=out[0];out.forEach(o=>o.bpi=100*Math.sqrt(o.md/b.md*o.medW/b.medW));
+  return out;
+}
+const $=id=>document.getElementById(id);
+const k$=v=>v>=1e6?"$"+(v/1e6).toFixed(2)+"M":"$"+Math.round(v/1000)+"K";
+const sgn=(a,b)=>{const r=(a/b-1)*100;return (r>=0?"+":"−")+Math.abs(r).toFixed(0)+"% vs status quo"};
+function chart(svg,ser,base,opt){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const narrow=W<520,ml=narrow?40:52,mr=narrow?44:60,mt=8,mb=24;
+  const vals=[...ser.flatMap(o=>[opt.y(o),opt.lo?opt.lo(o):opt.y(o),opt.hi?opt.hi(o):opt.y(o)]),...base.map(opt.y)];
+  const lg=opt.log,tf=v=>lg?Math.log10(v):v;
+  let a=tf(Math.min(...vals)),b=tf(Math.max(...vals));if(!lg){const pad=(b-a)*0.08;b+=pad;a=Math.max(0,a-pad)}else{a-=0.05;b+=0.05}
+  const X=t=>ml+(t-2025)/30*(W-ml-mr),Yp=v=>mt+(1-(tf(v)-a)/(b-a))*(H-mt-mb);
+  const path=(arr,f)=>arr.map((o,i)=>(i?"L":"M")+X(o.t).toFixed(1)+","+Yp(f(o)).toFixed(1)).join("");
+  let ticks=[];
+  if(lg){for(const v of [2,5,10,20,50,100,200,500,1000,2000])if(tf(v*1000)>=a&&tf(v*1000)<=b)ticks.push(v*1000)}
+  else{const step=Math.pow(10,Math.floor(Math.log10((b-a)/4)));const m=[1,2,2.5,5,10].find(m=>(b-a)/(step*m)<=5)*step;for(let v=Math.ceil(a/m)*m;v<=b;v+=m)ticks.push(v)}
+  let g=ticks.map(v=>`<line x1="${ml}" x2="${W-mr}" y1="${Yp(v)}" y2="${Yp(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Yp(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${opt.tick(v)}</text>`).join("");
+  g+=[2025,2035,2045,2055].map(t=>`<text x="${X(t)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--muted)">${t}</text>`).join("");
+  if(opt.ref)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Yp(opt.ref)}" y2="${Yp(opt.ref)}" stroke="var(--base)" stroke-dasharray="2 3"/>`;
+  if(opt.lo){const up=ser.map((o,i)=>(i?"L":"M")+X(o.t)+","+Yp(opt.hi(o))).join(""),dn=[...ser].reverse().map(o=>"L"+X(o.t)+","+Yp(opt.lo(o))).join("");g+=`<path d="${up}${dn}Z" fill="var(--fill)"/>`}
+  g+=`<path d="${path(base,opt.y)}" fill="none" stroke="var(--base)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  g+=`<path d="${path(ser,opt.y)}" fill="none" stroke="var(--res)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const e=ser[ser.length-1],eb=base[base.length-1];let ya=Yp(opt.y(e)),yb=Yp(opt.y(eb));
+  if(Math.abs(ya-yb)<14){if(ya<yb){ya-=7;yb+=7}else{ya+=7;yb-=7}}
+  g+=`<circle cx="${X(2055)}" cy="${Yp(opt.y(e))}" r="4" fill="var(--res)" stroke="var(--panel)" stroke-width="2"/>`;
+  g+=`<text x="${X(2055)+8}" y="${ya+4}" font-size="12" font-weight="600" fill="var(--ink)">${opt.tick(opt.y(e))}</text>`;
+  g+=`<text x="${X(2055)+8}" y="${yb+4}" font-size="12" fill="var(--muted)">${opt.tick(opt.y(eb))}</text>`;
+  svg.innerHTML=g;
+}
+let last=null;
+function draw(){if(!last)return;const [s,b]=last;
+  chart($("cA"),s,b,{y:o=>o.bpi,tick:v=>Math.round(v),ref:100});
+  chart($("cB"),s,b,{y:o=>o.medW,tick:v=>"$"+Math.round(v/1000)+"K"});
+  chart($("cC"),s,b,{y:o=>o.md,lo:o=>o.lo,hi:o=>o.hi,log:true,tick:v=>v>=1e6?"$"+(v/1e6)+"M":"$"+Math.round(v/1000)+"K",ref:POV});
+}
+function go(){
+  read();try{localStorage.setItem("aiDivX2",JSON.stringify(P))}catch(e){}
+  const s=run(P),b=run(Object.assign({},P,GROW["Status quo"],POLOFF,{fl:0,tau:0,seed:0}));
+  last=[s,b];draw();
+  const i=25,e=s[i],eb=b[i];
+  $("k1").textContent=k$(e.md);$("k1d").textContent=sgn(e.md,eb.md);
+  $("k5").textContent=k$(e.p10);$("k5d").textContent=sgn(e.p10,eb.p10);
+  $("k2").textContent=k$(e.medW);$("k2d").textContent=sgn(e.medW,eb.medW);
+  $("k3").textContent=Math.round(e.bpi);$("k3d").textContent="status quo "+Math.round(eb.bpi);
+  $("k4").textContent=e.D>0?"$"+Math.round(e.D).toLocaleString()+"/yr":"Off";
+  $("k4d").textContent=e.D>0?"per person":"policies off";
+  // policy test across growth scenarios
+  const rows=Object.keys(GROW).map(g=>{
+    const off=run(Object.assign({},P,GROW[g],POLOFF,{fl:0,tau:0,seed:0}))[25], onp=run(Object.assign({},P,GROW[g],P.c+P.w+P.pr>0?{}:POLON))[25];
+    return {g,off,onp};
+  });
+  const d=(a,b)=>{const v=a-b;return (v>=0?"+":"−")+"$"+Math.abs(Math.round(v)).toLocaleString()};
+  $("ptab").innerHTML=`<thead><tr><th>Scenario</th><th>Median income</th><th>Gain</th><th>Bottom 10%</th><th>Gain</th><th>Median wealth</th><th>Gain</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${r.g}</td><td>${k$(r.onp.md)}</td><td class="up">${d(r.onp.md,r.off.md)}</td><td>${k$(r.onp.p10)}</td><td class="up">${d(r.onp.p10,r.off.p10)}</td><td>${k$(r.onp.medW)}</td><td class="up">${d(r.onp.medW,r.off.medW)}</td></tr>`).join("")+`</tbody>`;
+  const tr=rows[3],ml=rows[1];
+  $("finding").textContent=`With the fund and pay-ratio tax, the bottom 10% gain ${d(ml.onp.p10,ml.off.p10)} a year by 2050 in the mainstream case and ${d(tr.onp.p10,tr.off.p10)} if AI is transformative. The windfall pass-through costs nothing unless workers' share falls, then it pays the most.`;
+}
+const ro=new ResizeObserver(draw);["cA","cB","cC"].forEach(id=>ro.observe($(id)));
+go();
+}
+</script>
+</body>
+</html>
